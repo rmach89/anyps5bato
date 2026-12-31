@@ -553,13 +553,79 @@ def go_back():
         show(f"AnyPS5 {earlier} is in use", "Now choose “Convert games again” so your games use it.")
 
 
+THEME_ART = {"logo": "Logo", "pad": "Controller", "background": "Background", "console": "Console",
+             "folder": "All PS5 pictures"}
+
+
+def theme_preview(kind, picture, number, folder):
+    """A small copy of a theme picture, on grey so that black and white logos both show."""
+    target = os.path.join(folder, f"{number}.png")
+    try:
+        from PIL import Image
+        if picture is None:
+            source = Image.open(anyps5.HOME / "ps5-console.png").convert("RGBA")
+        elif picture.suffix.lower() == ".svg":
+            # the add-on's own logo, in white or black
+            source = Image.open(anyps5.HOME / "ps5-logo.png").convert("RGBA")
+            if "#ffffff" not in picture.read_text(encoding="utf-8"):
+                black = Image.new("RGBA", source.size, (0, 0, 0, 255))
+                black.putalpha(source.getchannel("A"))
+                source = black
+        else:
+            source = Image.open(picture).convert("RGBA")
+        source.thumbnail((160, 90))
+        canvas = Image.new("RGBA", (160, 90), (128, 128, 128, 255))
+        canvas.alpha_composite(source, ((160 - source.width) // 2, (90 - source.height) // 2))
+        canvas.save(target)
+        return target
+    except (ImportError, OSError, ValueError):
+        return ICON
+
+
 def artwork():
-    result = working("Adding PS5 artwork to your themes", anyps5.add_artwork)
+    """Shows the PS5 pictures that can go in the themes, and puts in only the ticked ones."""
+    offers = working("Looking for places for PS5 artwork in your themes", anyps5.artwork_offers)
+    if offers is None:
+        return
+    if not offers:
+        show("Nothing to add", "Your themes already have their own PS5 artwork, or have no PlayStation artwork to "
+             "make it from.")
+        return
+    before = anyps5.chosen_artwork()
+    ticked = {number for number, (theme, name, _kind, _picture) in enumerate(offers) if name in before.get(theme, ())}
+    folder, place = tempfile.mkdtemp(prefix="anyps5-themes-"), None
+    text = ("Tick the pictures to put in place. Nothing else is added, and "
+            "unticking one takes it out again.\nA theme's own PS5 artwork is never replaced.")
+    if anyps5.KYTY.is_file():
+        text += "\nThe KytyPS5 add-on may bring its own PS5 logo, so you may not need one here."
+    try:
+        previews = [theme_preview(kind, picture, number, folder)
+                    for number, (_theme, _name, kind, picture) in enumerate(offers)]
+        while True:
+            rows = []
+            for number, (theme, name, kind, _picture) in enumerate(offers):
+                rows += ["TRUE" if number in ticked else "FALSE", previews[number], THEME_ART.get(kind, "Picture"),
+                         theme, name, str(number)]
+            toggle = "Uncheck all" if len(ticked) == len(offers) else "Check all"
+            code, chosen, place = yad_staying(
+                ["--list", "--checklist", "--width=900", "--height=680", "--separator=", "--print-column=6",
+                 "--hide-column=6", "--column=:CHK", "--column=:IMG", "--column=Shows", "--column=Theme",
+                 "--column=File", "--column=n", "--no-markup", f"--text={text}", f"--button={toggle}:2",
+                 "--button=Cancel:1", "--button=Save:0", *rows], place)
+            if code != 2:
+                break
+            ticked = set() if len(ticked) == len(offers) else set(range(len(offers)))
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+    if code != 0:
+        return
+    picked = [offers[int(line)][:2] for line in chosen.splitlines() if line.strip().isdigit()]
+    result = working("Putting your artwork in place", lambda window: anyps5.choose_theme_artwork(picked, window))
     if result is None:
         return
     anyps5.refresh_game_list()
-    show("Themes are ready", "\n".join(f"{name}: " + (f"{count} files added" if count else "nothing to add")
-                                       for name, count in result.items()) or "No themes found.")
+    show("Themes are ready", "\n".join(f"{name}: {count} files added" for name, count in result.items())
+         or "There is no artwork of this add-on in your themes.")
 
 
 def choose_games():

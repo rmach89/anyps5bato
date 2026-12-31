@@ -192,7 +192,8 @@ def scan(theme):
         present = {name.lower(): name for name in names}
         reference = next((present[r] for r in REFERENCES if r in present), None)
         where = str(path.relative_to(theme)).lower()
-        if reference and "ps5" not in present and not SKIP.search(where) and not FOLDER_SKIP.search(where):
+        free = "ps5" not in present or (path / present["ps5"] / MARKER).is_file()
+        if reference and free and not SKIP.search(where) and not FOLDER_SKIP.search(where):
             folders.append((path, reference))
         names[:] = [] if depth >= 6 else [n for n in names if not n.startswith(".") and not SKIP.search(n.lower())
                                           and n.lower() not in REFERENCES and n.lower() != "ps5"]
@@ -212,8 +213,10 @@ def link_file(target, source):
         shutil.copyfile(source, target)
 
 
-def install(theme, art, cache):
-    """Adds what is missing to one theme. Returns the number of files added."""
+def install(theme, art, cache, chosen=(), offers=None):
+    """Adds the chosen pictures to one theme, each named by its place in it. Returns the number of files added.
+    With a list for offers, nothing is added: everything the theme lacks is drawn and listed there instead, as
+    (name, what it shows, picture)."""
     added = 0
     home = cache.parent.parent
     flat, folders = scan(theme)
@@ -239,9 +242,14 @@ def install(theme, art, cache):
             theirs = [f for f in files if not is_ours(folder / f, home)]
             if has_ps5(theirs, suffix):
                 continue
+            if offers is None and str(relative / target.name) not in chosen:
+                continue
             made = cache / relative / target.name
             vector = source.suffix.lower() == ".svg"
             if not art.make("logo" if vector and kind is None else kind, source, made):
+                continue
+            if offers is not None:
+                offers.append((str(relative / target.name), kind or ("logo" if vector else None), made))
                 continue
             if target.is_symlink() and os.readlink(target) == str(made):
                 continue
@@ -250,6 +258,11 @@ def install(theme, art, cache):
             link_file(target, made)
             added += 1
     for parent, reference in folders:
+        name = str((parent / "ps5").relative_to(theme))
+        if offers is not None:
+            offers.append((name, "folder", None))
+        if offers is not None or name not in chosen or (parent / "ps5").exists():
+            continue
         added += install_folder(theme, parent, reference, art, cache)
     return added
 

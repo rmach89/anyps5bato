@@ -13,8 +13,8 @@ Batocera has `/dev/udmabuf`; the installer says whether yours does.
 **AnyPS5 does not work on Batocera 42 and older.** There you get only the scraper, as **PS5 Scraper**. After moving to
 Batocera 43 or newer, **Update everything** (or an update from SBUA or BUA) adds AnyPS5.
 
-**About `/dev/udmabuf`:** it is part of the Linux kernel, so this add-on cannot add it. In December 2026 it is turned on in
-Batocera's development code, so it should come with a later Batocera update. Without it, AnyPS5 on AMD and Intel
+**About `/dev/udmabuf`:** it is part of the Linux kernel, so this add-on cannot add it. Batocera 44 does not have it;
+Batocera 45 butterfly does. Without it, AnyPS5 on AMD and Intel
 graphics copies memory instead of sharing it, which is slower and can make some games draw wrongly. NVIDIA's own
 driver does not use it.
 
@@ -133,10 +133,13 @@ reader (GPL-2.0-or-later); its source and builds are in the
 
 ## Themes
 
-Every installed theme that has PS4 or older PlayStation artwork, and none for PS5, gets PS5 artwork in the same
-places. A theme's own PS5 artwork is never replaced. After installing a theme, choose
-**Add PS5 artwork to my themes**, or restart. Replace the `ps5-*` files in `/userdata/system/add-ons/anyps5bato` to use
-other pictures.
+**Add PS5 artwork to my themes** makes PS5 pictures (logo, background, console and controller) for every place where a
+theme has PS4 or older PlayStation artwork and none for PS5. It shows each picture with its theme and file, and puts in
+only the ones you tick. Untick one to take it out again. No theme is touched until you choose, and a theme's own PS5
+artwork is never replaced. What you chose is put back after a restart, because Batocera resets its own themes then.
+
+BUA's KytyPS5 add-on brings its own PS5 logo, so with that one you may not need a logo from here. Replace the `ps5-*`
+files in `/userdata/system/add-ons/anyps5bato` to use other pictures.
 
 ## Controllers
 

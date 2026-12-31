@@ -79,6 +79,19 @@ def main():
         anyps5.write_es_files()
         assert theirs.read_text() == "theirs" and (anyps5.ES_CONFIG / anyps5.ES_SYSTEM_BESIDE_KYTY).is_file()
         assert f'ps5["{final.name}"].emulator=anyps5' in anyps5.BATOCERA_CONF.read_text()
+        # themes get only what was chosen
+        theme = user / "themes/t/logos"
+        theme.mkdir(parents=True)
+        (theme / "ps4.svg").write_text('<svg fill="#ffffff"/>')
+        (theme / "ps4-w.svg").write_text('<svg fill="#ffffff"/>')
+        anyps5.add_artwork()
+        offers = [offer[:2] for offer in anyps5.artwork_offers()]
+        assert offers == [("t", "logos/ps5-w.svg"), ("t", "logos/ps5.svg")], offers
+        assert not list(theme.glob("ps5*"))
+        anyps5.choose_theme_artwork(offers[1:])
+        assert [path.name for path in theme.glob("ps5*")] == ["ps5.svg"]
+        anyps5.choose_theme_artwork([])
+        assert not list(theme.glob("ps5*"))
         window = runpy.run_path(str(home / "anyps5-converter"), run_name="converter")
         for name in ("ACTIONS", "SETTINGS"):
             assert all(callable(action) for action in window[name].values())

@@ -9,7 +9,7 @@ anyps5.py launch -rom <game.ps5>   start a game (called by EmulationStation)
 anyps5.py stop                     stop the running game (called by the exit hotkey)
 anyps5.py setup [--update]         download the AnyPS5 converter and libraries
 anyps5.py link | unlink | status   manage the system symlinks (called by the service)
-anyps5.py artwork [--remove]       add PS5 artwork to the installed themes
+anyps5.py artwork [--remove]       put the PS5 artwork chosen in the converter in the themes again
 anyps5.py scrape [game ...]         get artwork and details for PS5 games
 anyps5.py tidy [--remove]          show game folders that were copied in as one game each
 anyps5.py rollback                 go back to the AnyPS5 version used before the last update
@@ -1625,16 +1625,62 @@ def theme_folders():
     return found
 
 
-def add_artwork(report=None):
-    """Adds PS5 artwork to every installed theme that has none. Returns {theme: files added}."""
+# the theme pictures the user chose: {theme: [file in the theme]}. Without it no theme is touched
+ART_CHOICE = HOME / "theme-artwork.json"
+
+
+def chosen_artwork():
+    try:
+        saved = json.loads(ART_CHOICE.read_text(encoding="utf-8"))
+        return {theme: set(names) for theme, names in saved.items()}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {}
+
+
+def artwork_offers(report=None):
+    """Every PS5 picture that could go in the installed themes: [(theme, file, what it shows, picture)].
+    Nothing is put in a theme."""
     import themes
-    art, results = themes.Art(HOME), {}
+    art, found = themes.Art(HOME), []
+    for theme, name in theme_folders().items():
+        if report:
+            report.check()
+            report.message(f"Looking at {name}")
+        offers = []
+        try:
+            themes.install(theme, art, ART_CACHE / name, offers=offers)
+        except (OSError, ValueError) as error:
+            print(f"{name}: {error}", file=sys.stderr)
+        found += [(name, *offer) for offer in offers]
+    return found
+
+
+def choose_theme_artwork(chosen, report=None):
+    """Puts exactly these pictures, [(theme, file)], in the themes and takes our others out."""
+    saved = {}
+    for theme, name in chosen:
+        saved.setdefault(theme, []).append(name)
+    temporary = ART_CHOICE.with_suffix(".new")
+    temporary.write_text(json.dumps(saved, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    os.replace(temporary, ART_CHOICE)
+    remove_artwork()
+    return add_artwork(report)
+
+
+def add_artwork(report=None):
+    """Puts the PS5 pictures the user chose in the themes; Batocera's own themes lose them at every boot.
+    Returns {theme: files added}."""
+    import themes
+    art, results, chosen = themes.Art(HOME), {}, chosen_artwork()
     for theme, name in theme_folders().items():
         if report:
             report.check()
             report.message(f"Adding PS5 artwork to {name}")
         try:
-            results[name] = themes.install(theme, art, ART_CACHE / name)
+            if chosen.get(name):
+                results[name] = themes.install(theme, art, ART_CACHE / name, chosen[name])
+            else:
+                themes.uninstall(theme, ART_CACHE / name)
         except (OSError, ValueError) as error:
             print(f"{name}: {error}", file=sys.stderr)
     return results
@@ -1842,7 +1888,7 @@ def rename_converted():
 
 
 def maintain():
-    """Background work at boot: new game folders, theme artwork, then AnyPS5 updates."""
+    """Background work at boot: new game folders, the chosen theme artwork, then AnyPS5 updates."""
     with open(HOME / ".maintain", "w") as handle:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -2004,7 +2050,7 @@ def check_system():
     results.append(("ok", "Vulkan is present") if vulkan else ("bad", "Vulkan (libvulkan.so.1) is missing"))
     if not Path("/dev/udmabuf").exists():
         results.append(("warn", "/dev/udmabuf is missing: AnyPS5 games on AMD and Intel graphics may be slower "
-                                 "or fail. Batocera has to include it in its kernel; this add-on cannot add it (not needed with NVIDIA)"))
+                                 "or fail. Batocera 45 butterfly has it; this add-on cannot add it (not needed with NVIDIA)"))
     return results
 
 
