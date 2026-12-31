@@ -237,8 +237,9 @@ Games run as root on Batocera, with no sandbox. Only run games you trust.
 
 ## BUA and SBUA
 
-**Installed from SBUA or BUA:** that menu then updates the add-on and AnyPS5. The converter's **Update everything**, its
-"Update available" note and the updates at boot are off. They are on when the add-on is installed with the command above.
+**Installed from SBUA or BUA:** that menu then updates the add-on and AnyPS5. The converter's **Update everything**
+and the updates at boot are off, and its note says **Update available in SBUA** (or BUA), so you know to update there.
+They are on when the add-on is installed with the command above.
 Running that command, or installing from the menu, switches between the two. After an update brings a newer AnyPS5, choose
 **Convert games again** so your converted games use it.
 

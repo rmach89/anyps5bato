@@ -2177,9 +2177,6 @@ def latest_versions():
 
 def available_updates():
     """Names of what has a newer version than the one installed."""
-    if managed_by():
-        # SBUA or BUA tells about updates and installs them
-        return []
     latest, names = latest_versions(), []
     try:
         installed_commit = (HOME / ".commit").read_text().strip()

@@ -1019,6 +1019,12 @@ def updates():
     return UPDATES.get("names", [])
 
 
+def update_note():
+    """Where to update: in the menu it was installed from, or here."""
+    store = anyps5.managed_by()
+    return f"Update available in {store}" if store else "Update available"
+
+
 def unscraped():
     """How many games have no artwork yet."""
     try:
@@ -1045,7 +1051,7 @@ def tall_picture():
         draw.text((4, top + 48), second, font=font, fill="#d77fbf" if second.startswith("Nightly") else "#4f86d9")
         line = top + 76
         if updates():
-            draw.text((4, line), "Update available", fill="#2ec4a7", font=font)
+            draw.text((4, line), update_note(), fill="#2ec4a7", font=font)
             line += 24
         waiting = unscraped()
         if waiting:
@@ -1134,7 +1140,7 @@ def heading():
     colour = "#d77fbf" if second.startswith("Nightly") else "#4f86d9"
     version = " · ".join(html.escape(line) for line in (first, second) if line)
     names = updates()
-    note = "\n<span foreground='#2ec4a7'>Update available</span>" if names else ""
+    note = f"\n<span foreground='#2ec4a7'>{update_note()}</span>" if names else ""
     waiting = unscraped()
     if waiting:
         note += f"\n<span foreground='#e5343f'>{waiting} game{'s' if waiting != 1 else ''} without artwork</span>"
