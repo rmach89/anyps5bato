@@ -4,6 +4,8 @@ An unofficial add-on with two things: a converter that turns PlayStation 5 games
 [AnyPS5](https://github.com/boykopovar/AnyPS5), and an artwork scraper for PS5 games. It adds PlayStation 5 to
 EmulationStation. Everything lives in `/userdata`. Batocera's own files are not changed.
 
+![The AnyPS5 converter](pictures/converter.png)
+
 AnyPS5 is experimental, and most games do not run properly yet.
 
 You need an x86_64 PC with AVX2 and Vulkan 1.3, Batocera 44 (43 may work), and games that are already
@@ -137,6 +139,8 @@ reader (GPL-2.0-or-later); its source and builds are in the
 theme has PS4 or older PlayStation artwork and none for PS5. It shows each picture with its theme and file, and puts in
 only the ones you tick. Untick one to take it out again. No theme is touched until you choose, and a theme's own PS5
 artwork is never replaced. What you chose is put back after a restart, because Batocera resets its own themes then.
+
+![Choosing PS5 artwork for the themes](pictures/theme-artwork.png)
 
 BUA's KytyPS5 add-on brings its own PS5 logo, so with that one you may not need a logo from here. Replace the `ps5-*`
 files in `/userdata/system/add-ons/anyps5bato` to use other pictures.
