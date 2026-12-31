@@ -6,6 +6,7 @@
 Everything that changed in its addon/ folder since the commit in tools/synced-from is merged into ours. What is only
 about its emulators is left out. A change that meets one of ours and is not about the emulators stops the sync, so a
 person can look at it; nothing is published then. install.sh, README.md and the menu entries are this add-on's own."""
+import difflib
 import re
 import subprocess
 import sys
@@ -22,6 +23,14 @@ def git(repo, *arguments):
     return subprocess.run(["git", "-C", str(repo), *arguments], check=True, stdout=subprocess.PIPE).stdout
 
 
+def about_emulators(before, after):
+    """Whether every change between the two mentions the emulators."""
+    before, after = before.splitlines(), after.splitlines()
+    return all(EMULATORS.search(b"\n".join(before[a:b] + after[c:d]))
+               for kind, a, b, c, d in difflib.SequenceMatcher(None, before, after, False).get_opcodes()
+               if kind != "equal")
+
+
 def merge(ours, base, theirs):
     """(merged text, hunks left out); raises ValueError for a clash that is not about the emulators."""
     with tempfile.TemporaryDirectory() as folder:
@@ -36,7 +45,7 @@ def merge(ours, base, theirs):
     def settle(match):
         nonlocal left_out
         mine, before, after = match.groups()
-        if not EMULATORS.search(before + after):
+        if not about_emulators(before, after):
             raise ValueError("the same lines changed in both:\n" + after.decode(errors="replace")[:600])
         left_out += 1
         return mine

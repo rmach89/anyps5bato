@@ -49,8 +49,8 @@ no extra space on the same drive. The files they replace are kept in the game's
 DLC: it is listed in the game's anyps5-entitlements.ini. AnyPS5 only checks
 that a DLC is owned, so DLC that adds new content may not work.
 
-Fake packages (.pkg or .fpkg) can go here too: choose "Unpack PKG updates and DLC" first,
-which unpacks each one into a folder beside it. Retail packages from the
+exFAT images (.exfat) and fake packages (.pkg or .fpkg) can go here too: choose
+"Unpack updates and DLC" first, which unpacks each one into a folder beside it. Retail packages from the
 PlayStation Store or a disc are encrypted with the console's keys and cannot be.
 
 Keep the folders here after adding them: the games use the same files.
