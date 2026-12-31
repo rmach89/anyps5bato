@@ -1,0 +1,51 @@
+name: Sync with PS5 on Batocera
+
+# Brings AnyPS5 and scraper changes from rmach89/ps5bato over (tools/sync.py). It runs when that repository says it
+# has changed, or from the Actions tab. What does not merge cleanly or fails the checks is not published: an issue
+# says what to look at.
+
+on:
+  repository_dispatch:
+    types: [ps5bato]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install --quiet --break-system-packages pyflakes pillow
+          git clone --quiet https://github.com/rmach89/ps5bato "$RUNNER_TEMP/ps5bato"
+      - name: Merge, check and publish
+        run: |
+          report="$RUNNER_TEMP/report.txt"
+          if python3 tools/sync.py "$RUNNER_TEMP/ps5bato" >"$report" 2>&1 && python3 tools/check.py >>"$RUNNER_TEMP/checks.txt" 2>&1; then
+            cat "$report"
+            git add -A
+            git diff --cached --quiet && exit 0
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --quiet -F "$report"
+            git push
+            exit 0
+          fi
+          { cat "$report"; [ ! -f "$RUNNER_TEMP/checks.txt" ] || { echo; echo "Checks:"; tail -n 30 "$RUNNER_TEMP/checks.txt"; }; } | tee "$RUNNER_TEMP/issue.txt"
+          title="Sync with PS5 on Batocera needs a look"
+          open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file "$RUNNER_TEMP/issue.txt"
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue.txt"
+          fi
+          exit 1

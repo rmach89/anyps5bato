@@ -1,0 +1,9 @@
+{
+  "name": "AnyPS5 on Batocera",
+  "description": "Converts decrypted PS5 games with AnyPS5 so they run on this PC (experimental), and gets their artwork - adds a PlayStation 5 system to EmulationStation.",
+  "categories": [
+    "Game Utilities"
+  ],
+  "install": "curl -L https://github.com/rmach89/anyps5bato/raw/refs/heads/main/install.sh | bash -s -- --from-bua",
+  "uninstall": "curl -Ls https://github.com/rmach89/anyps5bato/raw/refs/heads/main/install.sh | bash -s -- --uninstall"
+}
