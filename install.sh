@@ -43,7 +43,7 @@ fail() {
 }
 
 es_files() {
-    (cat "$ES_CONFIG"/es_*_anyps5.cfg "/userdata/roms/ports/AnyPs5 Converter and scraper.sh" 2>/dev/null || true) | md5sum
+    (cat "$ES_CONFIG"/es_*_anyps5.cfg "/userdata/roms/ports/AnyPs5 Converter and Scraper.sh" 2>/dev/null || true) | md5sum
 }
 
 copy_files() {

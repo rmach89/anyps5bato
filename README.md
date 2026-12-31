@@ -34,7 +34,7 @@ after that, **Update everything** in the converter updates the add-on and AnyPS5
 
 ## The AnyPS5 converter
 
-In EmulationStation, open **Ports > AnyPs5 Converter and scraper**; it works with a controller. Or press F1, then
+In EmulationStation, open **Ports > AnyPs5 Converter and Scraper**; it works with a controller. Or press F1, then
 Applications > batocera.linux > AnyPS5 converter. **Settings > Show in EmulationStation** turns the Ports entry off or on.
 Its menu:
 
@@ -231,7 +231,7 @@ logos are made by its community. Details and pictures from RAWG come from [rawg.
 | Games | `/userdata/roms/ps5` |
 | Game updates and DLC to add | `/userdata/updates_dlc/ps5-content` |
 | Saves | `/userdata/saves/ps5` |
-| Entry in EmulationStation | `/userdata/roms/ports/AnyPs5 Converter and scraper.sh` |
+| Entry in EmulationStation | `/userdata/roms/ports/AnyPs5 Converter and Scraper.sh` |
 | Logs | `anyps5*.log` in `/userdata/system/logs` |
 | Settings | `anyps5.conf` (add-on) and `scraper.conf` (artwork) in `/userdata/system/add-ons/anyps5bato` |
 | Combined picture templates | `/userdata/system/add-ons/anyps5bato/mix` |

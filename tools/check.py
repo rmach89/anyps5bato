@@ -82,11 +82,14 @@ def main():
         # the entry under Ports, beside someone else's
         ports = anyps5.PORTS
         ports.mkdir(parents=True)
-        (ports / "gamelist.xml").write_text("<gameList><game><path>./Other.sh</path><name>Other</name></game></gameList>")
+        (ports / "gamelist.xml").write_text("<gameList><game><path>./Other.sh</path><name>Other</name></game>"
+                                            f"<game><path>./{anyps5.OLD_PORT}</path></game></gameList>")
+        (ports / anyps5.OLD_PORT).write_text("")
         assert anyps5.write_port(True) and not anyps5.write_port(True)
         games = ET.parse(ports / "gamelist.xml").getroot()
-        assert [game.findtext("name") for game in games] == ["Other", "AnyPs5 Converter and scraper"]
+        assert [game.findtext("name") for game in games] == ["Other", "AnyPs5 Converter and Scraper"]
         assert os.access(anyps5.PORT, os.X_OK) and anyps5.PORT_IMAGE.is_file()
+        assert not (ports / anyps5.OLD_PORT).exists()
         assert anyps5.write_port(False) and not anyps5.write_port(False) and not anyps5.PORT.exists()
         assert len(ET.parse(ports / "gamelist.xml").getroot()) == 1
         # themes get only what was chosen

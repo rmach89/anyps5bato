@@ -1786,7 +1786,9 @@ def choose_anyps5():
 # ----------------------------------------- the converter in EmulationStation's Ports
 
 PORTS = USERDATA / "roms/ports"
-PORT = PORTS / "AnyPs5 Converter and scraper.sh"
+PORT = PORTS / "AnyPs5 Converter and Scraper.sh"
+# its name in the first version
+OLD_PORT = "AnyPs5 Converter and scraper.sh"
 PORT_IMAGE = PORTS / "images/anyps5-converter.png"
 # there is no .keys file beside it: the converter reads the controller itself, and one would double every press
 PORT_SCRIPT = f"""#!/bin/bash
@@ -1809,6 +1811,11 @@ def write_port(wanted):
     except ET.ParseError:
         # not ours to repair; the entry then shows with its file name
         root = None
+    if PORTS.is_dir() and OLD_PORT in os.listdir(PORTS):
+        (PORTS / OLD_PORT).unlink()
+        for game in root.findall("game") if root is not None else []:
+            if game.findtext("path") == f"./{OLD_PORT}":
+                root.remove(game)
     entries = [game for game in root.findall("game") if game.findtext("path") == key] if root is not None else []
     if wanted:
         if PORTS.is_symlink() and not PORTS.exists():
