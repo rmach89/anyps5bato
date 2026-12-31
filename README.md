@@ -34,7 +34,9 @@ after that, **Update everything** in the converter updates the add-on and AnyPS5
 
 ## The AnyPS5 converter
 
-Press F1, then Applications > batocera.linux > AnyPS5 converter. Its menu:
+In EmulationStation, open **Ports > AnyPs5 Converter and scraper**; it works with a controller. Or press F1, then
+Applications > batocera.linux > AnyPS5 converter. **Settings > Show in EmulationStation** turns the Ports entry off or on.
+Its menu:
 
 | Choice | What it does |
 |---|---|
@@ -48,7 +50,7 @@ Press F1, then Applications > batocera.linux > AnyPS5 converter. Its menu:
 | Check this computer | What the PC has and lacks for PS5 games |
 | Add PS5 artwork to my themes | See *Themes* |
 | Update everything | The add-on and AnyPS5 (not shown when SBUA or BUA installed it) |
-| Settings | Artwork sites and logins, combined picture style, window style, stable or nightly AnyPS5, and going back to the previous AnyPS5 |
+| Settings | Artwork sites and logins, combined picture style, window style, the entry in EmulationStation, stable or nightly AnyPS5, and going back to the previous AnyPS5 |
 
 The version is under the logo, with **Update available** when there is something new.
 
@@ -229,6 +231,7 @@ logos are made by its community. Details and pictures from RAWG come from [rawg.
 | Games | `/userdata/roms/ps5` |
 | Game updates and DLC to add | `/userdata/updates_dlc/ps5-content` |
 | Saves | `/userdata/saves/ps5` |
+| Entry in EmulationStation | `/userdata/roms/ports/AnyPs5 Converter and scraper.sh` |
 | Logs | `anyps5*.log` in `/userdata/system/logs` |
 | Settings | `anyps5.conf` (add-on) and `scraper.conf` (artwork) in `/userdata/system/add-ons/anyps5bato` |
 | Combined picture templates | `/userdata/system/add-ons/anyps5bato/mix` |

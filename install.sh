@@ -43,7 +43,7 @@ fail() {
 }
 
 es_files() {
-    (cat "$ES_CONFIG"/es_*_anyps5.cfg 2>/dev/null || true) | md5sum
+    (cat "$ES_CONFIG"/es_*_anyps5.cfg "/userdata/roms/ports/AnyPs5 Converter and scraper.sh" 2>/dev/null || true) | md5sum
 }
 
 copy_files() {
@@ -150,6 +150,7 @@ but artwork site logins have to be entered again."
     fi
     echo "AnyPS5 on Batocera is installed. Put your PS5 games in /userdata/roms/ps5."
     echo "F1 > Applications > batocera.linux has the AnyPS5 converter (PS5 Scraper on Batocera 42 and older)."
+    echo "It is under Ports in EmulationStation too; its settings can turn that off."
     echo "If a game exits right away, check its log in /userdata/system/logs."
     reload_es
 }
@@ -167,6 +168,7 @@ uninstall() {
     if [ -f "$ADDON/anyps5.py" ]; then
         python3 "$ADDON/anyps5.py" stop >/dev/null 2>&1
         python3 "$ADDON/anyps5.py" unlink
+        python3 "$ADDON/anyps5.py" menu --remove
         python3 "$ADDON/anyps5.py" artwork --remove
         # PS5 on Batocera uses the same game list entries
         [ -f "$BIGGER/anyps5.py" ] || python3 "$ADDON/anyps5.py" tidy --remove

@@ -79,6 +79,16 @@ def main():
         anyps5.write_es_files()
         assert theirs.read_text() == "theirs" and (anyps5.ES_CONFIG / anyps5.ES_SYSTEM_BESIDE_KYTY).is_file()
         assert f'ps5["{final.name}"].emulator=anyps5' in anyps5.BATOCERA_CONF.read_text()
+        # the entry under Ports, beside someone else's
+        ports = anyps5.PORTS
+        ports.mkdir(parents=True)
+        (ports / "gamelist.xml").write_text("<gameList><game><path>./Other.sh</path><name>Other</name></game></gameList>")
+        assert anyps5.write_port(True) and not anyps5.write_port(True)
+        games = ET.parse(ports / "gamelist.xml").getroot()
+        assert [game.findtext("name") for game in games] == ["Other", "AnyPs5 Converter and scraper"]
+        assert os.access(anyps5.PORT, os.X_OK) and anyps5.PORT_IMAGE.is_file()
+        assert anyps5.write_port(False) and not anyps5.write_port(False) and not anyps5.PORT.exists()
+        assert len(ET.parse(ports / "gamelist.xml").getroot()) == 1
         # themes get only what was chosen
         theme = user / "themes/t/logos"
         theme.mkdir(parents=True)

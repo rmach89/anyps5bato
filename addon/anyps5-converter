@@ -43,6 +43,8 @@ def logo():
 
 
 BUTTONS = anyps5.HOME / "buttons"
+# what has to be closed before EmulationStation shows changes: opened from its Ports, or from F1
+WINDOW = "this converter" if os.environ.get("ANYPS5_FROM_ES") else "the file manager"
 
 
 def symbol(label, code):
@@ -300,7 +302,7 @@ def convert(folder, relink=True):
     code, name = yad("--entry", "--width=720", f"--entry-text={suggested}", "--button=Save and get artwork:2",
                      "--button=Save:0",
                      f"--text=<b>{'Conversion finished' if relink else 'Game added'}</b>\n\n{html.escape(body)}"
-                     "\n\nIt will be under PlayStation 5 when you close the file manager.\n"
+                     f"\n\nIt will be under PlayStation 5 when you close {WINDOW}.\n"
                      "Name in the game list (you can change it later in EmulationStation):")
     name = " ".join((name or "").split())
     if code in (0, 2) and name and name != suggested:
@@ -677,7 +679,7 @@ def scrape_games(games, title=None, choose=None, pick=True):
     if problems:
         lines = [*lines, "", "Sites that could not be used:", *(f"{site}: {text}" for site, text in problems.items())]
     yad("--text-info", "--wrap", "--width=820", "--height=460", "--button=Close:0",
-        "--text=Finished. Close the file manager to see the new artwork.", text="\n".join(lines))
+        f"--text=Finished. Close {WINDOW} to see the new artwork.", text="\n".join(lines))
 
 
 def preview(file, number, folder, size=(220, 124)):
@@ -920,10 +922,32 @@ def window_style():
         style_windows()
 
 
+def es_menu():
+    """The converter's entry under Ports in EmulationStation, on or off."""
+    on = anyps5.in_es_menu()
+    code, answer = yad("--form", "--width=520", "--separator=", "--text=<b>Show in EmulationStation</b>\n\n"
+                       f"Puts <b>{html.escape(anyps5.PORT.stem)}</b> under Ports, so you can open it with a "
+                       "controller.\nIt is always under F1 too.",
+                       "--field=Show under Ports:CB", "^On!Off" if on else "On!^Off",
+                       "--button=Cancel:1", "--button=Save:0")
+    if code != 0 or answer.strip() not in ("On", "Off"):
+        return
+    wanted = answer.strip() == "On"
+    anyps5.set_conf("ES_MENU", "yes" if wanted else "no")
+    try:
+        changed = anyps5.write_port(wanted)
+    except OSError as error:
+        show("That did not work", str(error))
+        return
+    if changed:
+        anyps5.refresh_game_list()
+
+
 SETTINGS = {
     "Artwork sites and logins": scraper_accounts,
     "Combined picture style": mix_style,
     "Window style": window_style,
+    "Show in EmulationStation": es_menu,
     "Switch AnyPS5 between stable and nightly": change_channel,
     "Go back to the previous AnyPS5": go_back,
 }

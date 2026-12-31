@@ -10,6 +10,7 @@ anyps5.py stop                     stop the running game (called by the exit hot
 anyps5.py setup [--update]         download the AnyPS5 converter and libraries
 anyps5.py link | unlink | status   manage the system symlinks (called by the service)
 anyps5.py artwork [--remove]       put the PS5 artwork chosen in the converter in the themes again
+anyps5.py menu [--remove]          the converter's entry under Ports in EmulationStation
 anyps5.py scrape [game ...]         get artwork and details for PS5 games
 anyps5.py tidy [--remove]          show game folders that were copied in as one game each
 anyps5.py rollback                 go back to the AnyPS5 version used before the last update
@@ -1011,8 +1012,8 @@ def gamelist_lock():
             _gamelist_depth = 0
 
 
-def write_gamelist(root):
-    path = ROMS / "gamelist.xml"
+def write_gamelist(root, path=None):
+    path = path or ROMS / "gamelist.xml"
     ET.indent(root)
     temporary = path.with_name(f".gamelist.xml.{os.getpid()}.new")
     try:
@@ -1223,7 +1224,7 @@ def scrape(games, report=None, title=None, choose=None):
 
 
 def refresh_game_list():
-    """Asks the running EmulationStation to reload; it does so once the file manager closes."""
+    """Asks the running EmulationStation to reload; it does so once the file manager or the converter closes."""
     try:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open("http://127.0.0.1:1234/reloadgames", timeout=3):
@@ -1782,6 +1783,73 @@ def choose_anyps5():
         BATOCERA_CONF.write_text(text + "".join(lines), encoding="utf-8", errors="surrogateescape")
 
 
+# ----------------------------------------- the converter in EmulationStation's Ports
+
+PORTS = USERDATA / "roms/ports"
+PORT = PORTS / "AnyPs5 Converter and scraper.sh"
+PORT_IMAGE = PORTS / "images/anyps5-converter.png"
+# there is no .keys file beside it: the converter reads the controller itself, and one would double every press
+PORT_SCRIPT = f"""#!/bin/bash
+# Opens the AnyPS5 converter; made by AnyPS5 on Batocera
+export ANYPS5_FROM_ES=1
+exec "{HOME}/anyps5-converter"
+"""
+
+
+def in_es_menu():
+    return read_conf().get("ES_MENU", "yes").lower() not in ("0", "no", "off", "false")
+
+
+def write_port(wanted):
+    """Adds the converter to Ports, or takes it out. Returns whether anything changed."""
+    path = PORTS / "gamelist.xml"
+    key = f"./{PORT.name}"
+    try:
+        root = ET.parse(path).getroot() if path.is_file() and path.stat().st_size else ET.Element("gameList")
+    except ET.ParseError:
+        # not ours to repair; the entry then shows with its file name
+        root = None
+    entries = [game for game in root.findall("game") if game.findtext("path") == key] if root is not None else []
+    if wanted:
+        if PORTS.is_symlink() and not PORTS.exists():
+            # on a drive that is not connected
+            return False
+        changed = not PORT.is_file() or PORT.read_text(encoding="utf-8", errors="replace") != PORT_SCRIPT
+        PORT_IMAGE.parent.mkdir(parents=True, exist_ok=True)
+        if changed:
+            PORT.write_text(PORT_SCRIPT, encoding="utf-8")
+            PORT.chmod(0o755)
+        icon = (HOME / app_icon()).read_bytes()
+        if not PORT_IMAGE.is_file() or PORT_IMAGE.read_bytes() != icon:
+            PORT_IMAGE.write_bytes(icon)
+            changed = True
+        if root is None or entries:
+            return changed
+        entry = ET.SubElement(root, "game")
+        for name, value in (("path", key), ("name", PORT.stem if anyps5_supported() else app_name()),
+                            ("desc", "Converts decrypted PS5 games with AnyPS5 so they run on this PC, and gets their "
+                                     "artwork and details." if anyps5_supported()
+                             else "Gets artwork and details for your PS5 games."),
+                            ("image", f"./images/{PORT_IMAGE.name}"), ("genre", "Tools")):
+            ET.SubElement(entry, name).text = value
+    else:
+        if not PORT.exists() and not PORT_IMAGE.exists() and not entries:
+            return False
+        # through EmulationStation first: it would write the entry back with its play count
+        with contextlib.suppress(OSError):
+            body = f"<gameList><game><path>{PORT}</path></game></gameList>".encode()
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            opener.open("http://127.0.0.1:1234/removegames/ports", data=body, timeout=3).close()
+        PORT.unlink(missing_ok=True)
+        PORT_IMAGE.unlink(missing_ok=True)
+        if not entries:
+            return True
+        for entry in entries:
+            root.remove(entry)
+    write_gamelist(root, path)
+    return True
+
+
 def relink():
     """The F1 entries, icons and so on for what is installed now."""
     now = links()
@@ -1800,6 +1868,8 @@ def link():
     relink()
     # the KytyPS5 add-on may have come or gone
     write_es_files()
+    with contextlib.suppress(OSError):
+        write_port(in_es_menu())
     for game in converted_games():
         # the shared libraries moved together with the add-on
         if (game / "libs").is_symlink() and os.readlink(game / "libs") != str(RUNTIME / "libs"):
@@ -2419,6 +2489,10 @@ def main(arguments):
             return link()
         if command == "maintain":
             return maintain()
+        if command == "menu":
+            if write_port(rest != ["--remove"] and in_es_menu()):
+                refresh_game_list()
+            return 0
         if command == "tidy":
             if untidy_games() if rest == ["--remove"] else tidy_games():
                 refresh_game_list()
